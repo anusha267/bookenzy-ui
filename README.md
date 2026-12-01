@@ -37,6 +37,8 @@ npm run build  # production build in build/
 
 Point the UI at another API with `VITE_API_URL` (default: the hosted backend above).
 
+Feature flags are build-time env vars and are off by default. `VITE_FEATURE_DISCOVER=true` enables "Find my next read" (in development, not yet visible to users).
+
 ## Deployment
 
 Pushes to `main` build the app and publish it to GitHub Pages through the workflow in `.github/workflows`. `npm run deploy` (gh-pages) also works. The Pages source must be set to "GitHub Actions" in the repository settings.
