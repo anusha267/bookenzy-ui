@@ -29,6 +29,8 @@ export interface Candidate {
   places: string[];
   ratingAverage?: number;
   ratingCount?: number;
+  /** Filled by enrichWithDescriptions, from a separate per-work fetch. Absent until then. */
+  description?: string;
 }
 
 export interface DiscoverResult {
