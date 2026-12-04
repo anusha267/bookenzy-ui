@@ -37,7 +37,7 @@ npm run build  # production build in build/
 
 Point the UI at another API with `VITE_API_URL` (default: the hosted backend above).
 
-Feature flags are build-time env vars and are off by default. `VITE_FEATURE_DISCOVER=true` enables "Find my next read" (in development, not yet visible to users). `src/discover/vibeToFilters.ts` maps a reader's mood, setting and length to structured search filters; every mapping is our own labelled rule (never presented as data) and every subject is checked against the live Open Library API. `src/discover/discoverCache.ts` and `src/discover/workDetails.ts` add a 5-minute search cache and per-work description fetches behind request limits (at most 10 fetches a round, 3 at a time, results cached in memory only).
+Feature flags are build-time env vars and are off by default. `VITE_FEATURE_DISCOVER=true` enables "Find my next read" (in development, not yet visible to users). `src/discover/vibeToFilters.ts` maps a reader's mood, setting and length to structured search filters; every mapping is our own labelled rule (never presented as data) and every subject is checked against the live Open Library API. `src/discover/discoverCache.ts` and `src/discover/workDetails.ts` add a 5-minute search cache and per-work description fetches behind request limits (at most 10 fetches a round, 3 at a time, results cached in memory only). `src/discover/rerank/` adds the in-browser semantic re-rank prototype: a lazy-loaded Web Worker running the quantized (q8, about 23 MB) Xenova/all-MiniLM-L6-v2 model (Apache-2.0) via Transformers.js, pure blending math over cosine similarity and original rank, and a fixed, labelled quality set for the go/no-go gate.
 
 ## Deployment
 
