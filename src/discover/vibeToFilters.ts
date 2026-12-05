@@ -25,6 +25,15 @@ export interface VibeMapping {
   filters: DiscoverFilters;
   /** One label per mapping that fired or was refused, safe to show to readers. */
   assumptions: string[];
+  /** Structured record of what fired, so explanations never parse the labels above. */
+  details: {
+    /** Mood keywords that matched, each with the subjects its rule added. */
+    moods: Array<{ keyword: string; subjects: string[] }>;
+    /** The cleaned setting used as the place tag. */
+    setting?: string;
+    /** The length keyword that matched, with its page bounds. */
+    length?: { keyword: string; minPages?: number; maxPages?: number };
+  };
 }
 
 interface MoodRule {
@@ -88,6 +97,7 @@ const cleanSetting = (s: string) => {
 export function vibeToFilters(input: VibeInput): VibeMapping {
   const filters: DiscoverFilters = {};
   const assumptions: string[] = [];
+  const details: VibeMapping['details'] = { moods: [] };
 
   const mood = (input.mood ?? '').trim();
   if (mood) {
@@ -98,6 +108,7 @@ export function vibeToFilters(input: VibeInput): VibeMapping {
       const hit = rule.keywords.find((k) => matchesKeyword(text, k));
       if (hit) {
         matchedKeywords.push(hit);
+        details.moods.push({ keyword: hit, subjects: rule.subjects });
         for (const s of rule.subjects) subjects.add(s);
       }
     }
@@ -112,6 +123,7 @@ export function vibeToFilters(input: VibeInput): VibeMapping {
   const setting = cleanSetting(input.setting ?? '');
   if (setting) {
     filters.place = setting;
+    details.setting = setting;
     assumptions.push(`Setting '${setting}' used as the place tag: matches the place field on Open Library, which is approximate.`);
   }
 
@@ -122,11 +134,13 @@ export function vibeToFilters(input: VibeInput): VibeMapping {
     if (rule) {
       if (rule.minPages !== undefined) filters.minPages = rule.minPages;
       if (rule.maxPages !== undefined) filters.maxPages = rule.maxPages;
+      const keyword = rule.keywords.find((k) => matchesKeyword(text, k))!;
+      details.length = { keyword, minPages: rule.minPages, maxPages: rule.maxPages };
       assumptions.push(`Length: ${rule.note} Page counts are medians across editions, so they are approximate.`);
     } else {
       assumptions.push(`No rule for length '${length}', so it was ignored.`);
     }
   }
 
-  return { filters, assumptions };
+  return { filters, assumptions, details };
 }
