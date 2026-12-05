@@ -3,8 +3,8 @@ import { buildQuery } from './openLibraryDiscover';
 
 describe('vibeToFilters', () => {
   test('returns empty filters and no assumptions for empty input', () => {
-    expect(vibeToFilters({})).toEqual({ filters: {}, assumptions: [] });
-    expect(vibeToFilters({ mood: '  ', setting: '', length: ' ' })).toEqual({ filters: {}, assumptions: [] });
+    expect(vibeToFilters({})).toEqual({ filters: {}, assumptions: [], details: { moods: [] } });
+    expect(vibeToFilters({ mood: '  ', setting: '', length: ' ' })).toEqual({ filters: {}, assumptions: [], details: { moods: [] } });
   });
 
   test('maps a mood to subjects with a labelled assumption', () => {
@@ -33,6 +33,16 @@ describe('vibeToFilters', () => {
     // 'dark' must not match 'darkness', 'love' must not match 'lover'
     expect(r.filters.subjects).toBeUndefined();
     expect(r.assumptions[0]).toContain('ignored');
+  });
+
+  test('records structured details of what fired', () => {
+    const r = vibeToFilters({ mood: 'cosy, spooky', setting: 'in Ireland', length: 'weekend read' });
+    expect(r.details.moods).toEqual([
+      { keyword: 'cosy', subjects: ['cozy mysteries'] },
+      { keyword: 'spooky', subjects: ['horror'] },
+    ]);
+    expect(r.details.setting).toBe('Ireland');
+    expect(r.details.length).toEqual({ keyword: 'weekend read', minPages: undefined, maxPages: 250 });
   });
 
   test('labels a mood with no rule instead of guessing', () => {
