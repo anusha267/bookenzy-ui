@@ -91,4 +91,25 @@ describe('createEmbedder', () => {
     expect(worker.terminate).toHaveBeenCalled();
     expect(e.status()).toBe('idle');
   });
+
+  test('a stuck load times out, resets the worker and the next call starts fresh', async () => {
+    vi.useFakeTimers();
+    try {
+      const stuck = fakeWorker(false);
+      const fresh = fakeWorker(true);
+      const factory = vi.fn().mockImplementationOnce(() => stuck.worker).mockImplementation(() => fresh.worker);
+      const e = createEmbedder(factory, { timeoutMs: 1000 });
+      const p = e.embed(['a']);
+      const assertion = expect(p).rejects.toThrow('timed out after 1s');
+      await vi.advanceTimersByTimeAsync(1001);
+      await assertion;
+      expect(stuck.worker.terminate).toHaveBeenCalled();
+      expect(e.status()).toBe('idle');
+      // Next embed uses a new worker, not the stuck one.
+      expect(await e.embed(['b'])).toEqual([[1, 0]]);
+      expect(factory).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

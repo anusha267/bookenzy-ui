@@ -23,17 +23,42 @@ export interface WorkerLike {
 
 export type WorkerFactory = () => WorkerLike;
 
+export interface EmbedderOptions {
+  /**
+   * Reject an embed call after this many ms and reset the worker, so a stuck first load
+   * (a 23 MB download on a slow connection) never waits forever. Default 60000.
+   */
+  timeoutMs?: number;
+}
+
+const DEFAULT_TIMEOUT_MS = 60_000;
+
 const defaultFactory: WorkerFactory = () =>
   new Worker(new URL('./embedder.worker.ts', import.meta.url), { type: 'module' }) as unknown as WorkerLike;
 
-export function createEmbedder(factory: WorkerFactory = defaultFactory): Embedder {
+export function createEmbedder(factory: WorkerFactory = defaultFactory, { timeoutMs = DEFAULT_TIMEOUT_MS }: EmbedderOptions = {}): Embedder {
   let worker: WorkerLike | null = null;
   let state: 'idle' | 'loading' | 'ready' = 'idle';
   let nextId = 0;
-  const pending = new Map<number, { resolve: (e: number[][]) => void; reject: (e: Error) => void }>();
+  const pending = new Map<number, { resolve: (e: number[][]) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
+
+  const clearEntry = (id: number) => {
+    const entry = pending.get(id);
+    if (entry) clearTimeout(entry.timer);
+    pending.delete(id);
+  };
+
+  const resetWorker = () => {
+    worker?.terminate();
+    worker = null;
+    state = 'idle';
+  };
 
   const failAll = (err: Error) => {
-    for (const { reject } of pending.values()) reject(err);
+    for (const [id, { reject }] of pending) {
+      clearTimeout(pending.get(id)!.timer);
+      reject(err);
+    }
     pending.clear();
   };
 
@@ -48,14 +73,13 @@ export function createEmbedder(factory: WorkerFactory = defaultFactory): Embedde
       }
       const entry = pending.get(msg.id);
       if (!entry) return;
-      pending.delete(msg.id);
+      clearEntry(msg.id);
       if (msg.type === 'result') entry.resolve(msg.embeddings);
       else entry.reject(new Error(msg.message || 'Embedding failed'));
     };
     w.onerror = (e: ErrorEvent) => {
       failAll(new Error(e.message || 'Embedding worker failed'));
-      worker = null;
-      state = 'idle';
+      resetWorker();
     };
     worker = w;
     return w;
@@ -67,16 +91,20 @@ export function createEmbedder(factory: WorkerFactory = defaultFactory): Embedde
       const w = ensureWorker();
       const id = nextId++;
       return new Promise<number[][]>((resolve, reject) => {
-        pending.set(id, { resolve, reject });
+        const timer = setTimeout(() => {
+          // A timed-out load leaves the worker in an unknown state: reset it so the next
+          // call starts fresh instead of queueing behind a stuck one.
+          resetWorker();
+          reject(new Error(`Embedding timed out after ${Math.round(timeoutMs / 1000)}s`));
+        }, timeoutMs);
+        pending.set(id, { resolve, reject, timer });
         w.postMessage({ id, type: 'embed', texts });
       });
     },
     status: () => state,
     dispose() {
       failAll(new Error('Embedder disposed'));
-      worker?.terminate();
-      worker = null;
-      state = 'idle';
+      resetWorker();
     },
   };
 }
