@@ -67,7 +67,7 @@ export function explainMatch({ mapping, candidate, semantic }: ExplainInput): Ma
     const score = candidate.ratingAverage.toFixed(1);
     const count = candidate.ratingCount ?? 0;
     reasons.push(
-      count > 0 ? `Rated ${score}/5 by ${count} readers on Open Library.` : `Rated ${score}/5 on Open Library.`,
+      count > 0 ? `Rated ${score}/5 by ${count} ${count === 1 ? 'reader' : 'readers'} on Open Library.` : `Rated ${score}/5 on Open Library.`,
     );
   }
 

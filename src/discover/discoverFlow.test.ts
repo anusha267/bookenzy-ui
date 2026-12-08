@@ -42,7 +42,7 @@ describe('discoverForVibe', () => {
     globalThis.fetch = okSearch([doc('/works/OL1W', 'First'), doc('/works/OL2W', 'Second')]) as any;
     const r = await discoverForVibe({ vibe: { mood: 'cosy' } });
     expect(r.semanticUsed).toBe(false);
-    expect(r.fallbackReason).toContain('not requested');
+    expect(r.fallbackReason).toBeUndefined();
     expect(r.items.map((i) => i.candidate.title)).toEqual(['First', 'Second']);
     expect(r.items[0].semantic).toBeUndefined();
     expect(r.items[0].reasons.some((x) => x.includes("'cosy'"))).toBe(true);
