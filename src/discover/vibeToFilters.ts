@@ -72,10 +72,10 @@ export const MOOD_RULES: MoodRule[] = [
 
 /** Page bounds are our own labelled rules against Open Library's approximate median page count. */
 export const LENGTH_RULES: LengthRule[] = [
-  { keywords: ['weekend read', 'weekend'], maxPages: 250, note: "a 'weekend read' means about 250 pages or fewer: our own rule" },
-  { keywords: ['short', 'quick', 'novella'], maxPages: 250, note: "'short' means about 250 pages or fewer: our own rule" },
-  { keywords: ['medium', 'moderate'], minPages: 251, maxPages: 500, note: "'medium' means 251 to 500 pages: our own rule" },
-  { keywords: ['long', 'big', 'marathon', 'tome', 'chunky'], minPages: 501, note: "'long' means more than 500 pages: our own rule" },
+  { keywords: ['weekend read', 'weekend'], maxPages: 250, note: "a 'weekend read' means about 250 pages or fewer: our own rule." },
+  { keywords: ['short', 'quick', 'novella'], maxPages: 250, note: "'short' means about 250 pages or fewer: our own rule." },
+  { keywords: ['medium', 'moderate'], minPages: 251, maxPages: 500, note: "'medium' means 251 to 500 pages: our own rule." },
+  { keywords: ['long', 'big', 'marathon', 'tome', 'chunky'], minPages: 501, note: "'long' means more than 500 pages: our own rule." },
 ];
 
 /** Normalise free text to lowercase words so matching is case and punctuation insensitive. */

@@ -75,10 +75,10 @@ export async function discoverForVibe(
   const top = enriched.candidates;
 
   if (!deps.embedder) {
+    // Not asked for semantic ranking: not a fallback, just the rule-based step. No reason needed.
     return {
       ...base,
       total,
-      fallbackReason: 'Semantic ranking was not requested: showing rule-based results.',
       items: top.map((candidate) => ({ candidate, reasons: explainMatch({ mapping, candidate }).reasons })),
     };
   }
@@ -106,7 +106,7 @@ export async function discoverForVibe(
     return {
       ...base,
       total,
-      fallbackReason: `Semantic ranking was unavailable (${(err as Error)?.message || 'unknown error'}): showing rule-based results.`,
+      fallbackReason: `The on-device ranking was unavailable (${(err as Error)?.message || 'unknown error'}): showing rule-based results.`,
       items: top.map((candidate) => ({ candidate, reasons: explainMatch({ mapping, candidate }).reasons })),
     };
   }

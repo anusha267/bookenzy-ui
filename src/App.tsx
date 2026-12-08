@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { computeGoalProgress, computeStats, countUndatedFinished } from './books';
 import AuthPanel from './AuthPanel';
 import AddBook from './components/AddBook';
@@ -9,6 +9,11 @@ import { useGoal } from './hooks/useGoal';
 import { useSession } from './hooks/useSession';
 import { useShelf } from './hooks/useShelf';
 import { exportShelfAsJson } from './exportShelf';
+import { features } from './features';
+
+// Lazy so the discover code (and its embedding worker) stays out of the main bundle while the
+// flag is off: the chunk is fetched only when VITE_FEATURE_DISCOVER was on at build time.
+const DiscoverSection = lazy(() => import('./discover/ui/DiscoverSection'));
 
 function App() {
   const { session, signIn, signOut } = useSession();
@@ -67,6 +72,12 @@ function App() {
         />
 
         <AddBook onAdd={shelf.addItem} />
+
+        {features.discover && (
+          <Suspense fallback={null}>
+            <DiscoverSection />
+          </Suspense>
+        )}
 
         <StatsPanel stats={computeStats(books)} />
 
