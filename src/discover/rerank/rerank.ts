@@ -46,7 +46,10 @@ export interface ScoredCandidate {
 }
 
 export interface RerankOptions {
-  /** Weight on the semantic score; 1 = pure semantic, 0 = original order. Default 0.7. */
+  /** Weight on the semantic score; 1 = pure semantic, 0 = original order. Default 0.3: over a
+   *  rating-sorted pool, 0.7 shuffled strong results below weaker ones (measured on the fixed
+   *  quality set, Dec 9, 2026), while 0.3 keeps recall at parity and lets a strong semantic
+   *  match rise past only its immediate neighbours. */
   alpha?: number;
 }
 
@@ -59,7 +62,7 @@ export function rerank(
   candidates: Candidate[],
   queryEmbedding: number[],
   candidateEmbeddings: number[][],
-  { alpha = 0.7 }: RerankOptions = {},
+  { alpha = 0.3 }: RerankOptions = {},
 ): ScoredCandidate[] {
   if (candidates.length !== candidateEmbeddings.length) {
     throw new Error(`Got ${candidates.length} candidates but ${candidateEmbeddings.length} embeddings`);

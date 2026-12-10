@@ -15,8 +15,13 @@ describe('buildQuery', () => {
   test('quotes multi-word values and supports open-ended ranges', () => {
     expect(buildQuery({ subjects: ['Science Fiction'], minPages: 300 })).toBe('subject:"science fiction" AND number_of_pages_median:[300 TO *]');
   });
+  test('multiple subjects are ORed, and still ANDed with place and pages', () => {
+    expect(buildQuery({ subjects: ['suspense fiction', 'thrillers'], place: 'Ireland', maxPages: 250 })).toBe(
+      '(subject:"suspense fiction" OR subject:thrillers) AND place:ireland AND number_of_pages_median:[1 TO 250]'
+    );
+  });
   test('strips query operators and quotes from values', () => {
-    expect(buildQuery({ subjects: ['mystery" OR subject:romance', '(x)'] })).toBe('subject:"mystery or subject romance" AND subject:x');
+    expect(buildQuery({ subjects: ['mystery" OR subject:romance', '(x)'] })).toBe('(subject:"mystery or subject romance" OR subject:x)');
   });
   test('ignores invalid page numbers and empty values', () => {
     expect(buildQuery({ subjects: ['  '], place: '!!', minPages: -5, maxPages: 2.5 })).toBe('');

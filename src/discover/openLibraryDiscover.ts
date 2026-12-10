@@ -7,7 +7,9 @@
  */
 
 export interface DiscoverFilters {
-  /** Open Library subjects, ANDed together, e.g. ['mystery']. */
+  /** Open Library subjects, ORed together, e.g. ['mystery']. A vibe maps to several candidate
+   *  subjects and requiring all of them (AND) matched almost nothing: measured on the live API
+   *  (Dec 9, 2026) AND gave recall@10 0.042 on the fixed quality set, OR 0.083. */
   subjects?: string[];
   /** A place tag, e.g. 'ireland'. Matches the work's place field. */
   place?: string;
@@ -59,10 +61,9 @@ const term = (field: string, value: string) => (value.includes(' ') ? `${field}:
 
 export function buildQuery(f: DiscoverFilters): string {
   const parts: string[] = [];
-  for (const s of f.subjects ?? []) {
-    const v = clean(s);
-    if (v) parts.push(term('subject', v));
-  }
+  const subjects = (f.subjects ?? []).map(clean).filter(Boolean);
+  if (subjects.length === 1) parts.push(term('subject', subjects[0]));
+  else if (subjects.length > 1) parts.push(`(${subjects.map((s) => term('subject', s)).join(' OR ')})`);
   if (f.place) {
     const v = clean(f.place);
     if (v) parts.push(term('place', v));

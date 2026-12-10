@@ -19,9 +19,10 @@ import type { Candidate } from './openLibraryDiscover';
 
 export interface DiscoverRequest {
   vibe: VibeInput;
-  /** Results to fetch from Open Library. Default 25, capped at 50 there. */
+  /** Results to fetch from Open Library. Default 50 (the client's cap). A deeper pool gave the
+   *  re-rank materially better candidates on the Dec 9, 2026 gate run. */
   limit?: number;
-  /** How many top results get descriptions and embeddings. Default 10. */
+  /** How many top results get descriptions and embeddings. Default 20. */
   enrichTop?: number;
 }
 
@@ -62,14 +63,16 @@ export async function discoverForVibe(
   if (!buildQuery(mapping.filters)) return base;
 
   const searchCache = deps.searchCache ?? createSearchCache();
+  // Default sort is 'rating': on the Dec 9, 2026 gate run it tripled recall@10 of well-known
+  // titles (0.083 relevance -> 0.292 rating). A sort set by the mapping itself wins.
   const { total, candidates } = await discoverBooksCached(
-    { ...mapping.filters, limit: request.limit },
+    { sort: 'rating', ...mapping.filters, limit: request.limit ?? 50 },
     searchCache,
     signal,
   );
   if (candidates.length === 0) return { ...base, total };
 
-  const enrichTop = request.enrichTop ?? 10;
+  const enrichTop = request.enrichTop ?? 20;
   const descriptionCache = deps.descriptionCache ?? createDescriptionCache();
   const enriched = await enrichWithDescriptions(candidates.slice(0, enrichTop), { maxFetches: enrichTop, cache: descriptionCache }, signal);
   const top = enriched.candidates;
@@ -90,6 +93,8 @@ export async function discoverForVibe(
     if (!queryEmbedding || candidateEmbeddings.length !== top.length) {
       throw new Error('Embedding count mismatch');
     }
+    // rerank's default alpha (0.3) keeps the rating-sorted order mostly intact: at 0.7 the
+    // semantic step hurt quality on the Dec 9, 2026 gate run.
     const ranked = rerank(top, queryEmbedding, candidateEmbeddings);
     return {
       ...base,
