@@ -63,6 +63,14 @@ describe('rerank', () => {
     expect(r[0].blended).toBeGreaterThan(r[1].blended);
   });
 
+  test('the default alpha (0.3) lets a strong match rise one place, not leapfrog the pool', () => {
+    // Four candidates, last one a perfect semantic match. Rank scores 1, 2/3, 1/3, 0, so the
+    // match blends to 0.3: above C (0.7/3) but below B (1.4/3) and A (0.7).
+    const r = rerank([cand('A'), cand('B'), cand('C'), cand('D')], query, [[0, 1], [0, 1], [0, 1], [1, 0]]);
+    expect(r.map((s) => s.candidate.title)).toEqual(['A', 'B', 'D', 'C']);
+    expect(r[2].semantic).toBeCloseTo(1);
+  });
+
   test('ties keep the original order', () => {
     const r = rerank(candidates, query, [[1, 0], [1, 0], [1, 0]], { alpha: 1 });
     expect(r.map((s) => s.candidate.title)).toEqual(['A', 'B', 'C']);
