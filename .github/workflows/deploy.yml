@@ -38,6 +38,9 @@ jobs:
 
       - name: Build the project
         run: npm run build
+        env:
+          # "Find my next read" (Discover) enabled Dec 12, 2026 after the quality gate passed.
+          VITE_FEATURE_DISCOVER: "true"
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
