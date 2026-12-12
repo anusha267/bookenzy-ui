@@ -40,6 +40,11 @@ Reviewed Dec 8, 2026, ahead of the Dec 9 quality gate.
 - The flag is build-time only (`VITE_FEATURE_DISCOVER`); there is no runtime switch, so an
   unfinished build can never be enabled by a visitor. The section is lazy-loaded, so while the
   flag is off its code is never fetched.
+- Enabled Dec 12, 2026 via the Pages deploy workflow, after the Dec 11 re-gate on merged code
+  passed: recall@10 0.292 semantic / 0.292 rule-based baseline on the fixed quality set
+  (8 vibes x 3 expected titles, our own labelled judgement, not data). The semantic re-rank is
+  neutral over the rating-sorted pool and stays for the grounded explanations, behind the
+  explicit AI tap.
 
 ## Known hygiene item (not new today)
 
